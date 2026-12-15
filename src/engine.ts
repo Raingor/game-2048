@@ -77,6 +77,21 @@ export function createGame(random: Random = Math.random): GameState {
   return { board: spawn(spawn(Array(16).fill(0), random), random), score: 0, won: false, continued: false, previous: null };
 }
 
+export function seededRandom(seed: number): Random {
+  let value = seed >>> 0;
+  return () => {
+    value += 0x6D2B79F5;
+    let mixed = value;
+    mixed = Math.imul(mixed ^ (mixed >>> 15), mixed | 1);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function createSeededGame(seed: number): GameState {
+  return createGame(seededRandom(seed));
+}
+
 export function canMove(board: readonly number[]): boolean {
   return board.some((value, index) => value === 0 ||
     (index % 4 < 3 && value === board[index + 1]) ||

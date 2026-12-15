@@ -19,6 +19,7 @@ npm test
 npm run build
 npm run preview
 npm run test:browser
+npm run test:challenges
 ```
 
 - 开发服务默认 `http://localhost:5174/`。
@@ -36,6 +37,10 @@ npm run test:browser
 - 撤销最近一次有效移动，恢复棋盘、分数与达成状态；撤销只能用一次，不降低最高分。
 - 重开前确认，最高分保留。玩法弹窗支持 Escape 关闭、Tab 焦点循环与返回原焦点。
 - 只有游戏区域取得交互焦点时才接管方向键；规则弹窗和页面其他区域不接管。
+- **每日挑战**按 UTC+8 零点换题，80 步内合成 128、256 或 512。相同日期、相同走法会生成相同的新块；最佳成绩按步数最少、同步数得分最高保留。
+- **目标关卡**包含 12 个限步目标，逐关解锁；部分关卡要求合成指定数字，另有累计得分目标。按步数获得一至三颗星。
+- **成绩与成就**汇总经典最高分、最高数字块、关卡星级、每日完成数与连续挑战天数。
+- 刷新后默认回到经典模式。再次选择当天的每日挑战或未完成的目标关卡，可续玩原棋盘；挑战不覆盖经典存档。挑战结算前可撤销一步，结算后可重试。
 
 ## 数字块过渡
 
@@ -73,17 +78,29 @@ GAME_URL=http://localhost:5174/ npm run test:browser
 
 ## 文件结构
 
-- `src/engine.ts`：纯规则、可注入随机数、移动/合并/计分/撤销/结算，不依赖 DOM、存储或动画。
-- `src/storage.ts`：独立版本化存档、字段校验、异常降级。
+- `src/engine.ts`：纯规则、可注入随机数、固定种子开局、移动/合并/计分/撤销/结算，不依赖 DOM、存储或动画。
+- `src/challenges.ts`：每日谜题、12 个目标关卡、成绩/星级、解锁和挑战存档校验。
+- `src/storage.ts`：经典模式独立版本化存档、字段校验、异常降级。
 - `src/main.ts`、`src/style.css`：界面、输入、可访问弹窗、响应式和减少动态效果支持。
 - `src/motion.ts`：可取消的真实位移、合并弹跳和新块出现，使用 WAAPI 与 generation 清理。
 - `src/characters.ts`、`src/characters.css`：本地角色名单、独立偏好存储、原生details选择器与陶土主题样式。
-- `src/engine.test.ts`、`src/storage.test.ts`、`src/characters.test.ts`：52 个单元测试，原37项规则/存档与15项角色偏好测试。
+- `src/engine.test.ts`、`src/storage.test.ts`、`src/characters.test.ts`、`src/challenges.test.ts`：60 个单元测试，覆盖规则、存档、角色偏好与挑战进度。
 - `scripts/characters-smoke.mjs`：独立角色浏览器验收脚本，使用GAME_URL，覆盖19头像/选择/保存/降级/键盘/360px。
 - `scripts/smoke.mjs`：50 项真实浏览器检查，保留原36项；桌面 1440×900、触屏 390×844 / 360×844，CDP 真触摸事件、胜败/撤销/重开/持久化、焦点、存储降级和错误收集。新增真实两帧位移、合并/生块反馈、快速输入/撤销/重开/resize清理、减少动态效果0运动、后台结算检查。
+- `scripts/challenges-smoke.mjs` / `npm run test:challenges`：每日固定开局、真实移动与撤销、重载恢复、目标关卡解锁、重开确认、成绩弹窗和窄屏溢出检查。
 - `artifacts/`：忽略的截图与 `smoke-results.json`，每次脚本运行更新。
 
-## 本轮角色功能实际验收
+## 本轮挑战扩展验收
+
+- `npm test`：60/60，4个测试文件通过。
+- `npm run build`：严格TypeScript检查及生产构建成功。
+- `GAME_URL=http://127.0.0.1:5184/ npm run test:browser`：50/50，原有经典玩法、动效和响应式回归通过。
+- `GAME_URL=http://127.0.0.1:5184/ node scripts/characters-smoke.mjs`：27/27，陪伴角色回归通过。
+- `GAME_URL=http://127.0.0.1:5184/ npm run test:challenges`：39/39，含UTC+8日界换题、三日连续挑战、限步失败/重试、撤销后重播、12关实际三星通关、独立存档及360/390px布局。
+- 浏览器验收截图与机器可读回执写入被Git忽略的 `artifacts/` 目录；例如 `artifacts/challenge-stats.png` 与 `artifacts/challenges-results.json`。
+- 每日挑战使用浏览器模拟日期 2026-12-14 至 16，覆盖三种目标，未穷举所有日期。发布后可将 `GAME_URL` 设为 `https://raingor.github.io/game-2048/`，重跑以上三组浏览器检查。
+
+## 此前角色功能实际验收
 
 - `npm test`：52/52，3个测试文件通过（原37+角色15）。
 - `npm run build`：严格类型检查及生产构建成功。

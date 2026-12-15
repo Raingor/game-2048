@@ -15,14 +15,21 @@ function parseSnapshot(value: unknown): Snapshot | null {
   return { board: [...value.board], score: value.score, won: value.won, continued: value.continued };
 }
 
+export function parseGameState(value: unknown): GameState | null {
+  if (!record(value)) return null;
+  const current = parseSnapshot(value);
+  if (!current) return null;
+  const previous = value.previous === null ? null : parseSnapshot(value.previous);
+  if (value.previous !== null && !previous) return null;
+  return { ...current, previous };
+}
+
 export function parseSave(value: unknown): SaveData | null {
   if (!record(value) || value.version !== 1 || !score(value.best)) return null;
   if (value.current === null) return { version: 1, best: value.best, current: null };
-  const current = parseSnapshot(value.current);
-  if (!current || !record(value.current)) return null;
-  const previous = value.current.previous === null ? null : parseSnapshot(value.current.previous);
-  if (value.current.previous !== null && !previous) return null;
-  return { version: 1, best: Math.max(value.best, current.score), current: { ...current, previous } };
+  const current = parseGameState(value.current);
+  if (!current) return null;
+  return { version: 1, best: Math.max(value.best, current.score), current };
 }
 
 export function loadSave(storage?: StoragePort): SaveData {
