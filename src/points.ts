@@ -1,5 +1,5 @@
 export const POINTS_STORAGE_KEY = ['cc-playground', 'points-v1'].join('-');
-const DAILY_LIMIT = 10;
+const DAILY_LIMIT = 100;
 
 interface Award { key: string; game: string; points: number; at: string }
 interface Ledger { version: 1; points: number; awards: Award[]; updatedAt: string }
@@ -32,8 +32,8 @@ export function awardGamePoints(gameId: string, runId: string): boolean {
   const earnedToday = ledger.awards.filter(award => award.game === gameId && dayKey(new Date(award.at)) === today)
     .reduce((sum, award) => sum + award.points, 0);
   if (earnedToday >= DAILY_LIMIT) return false;
-  const award = { key, game: gameId, points: 1, at: new Date().toISOString() };
-  const next = { version: 1 as const, points: ledger.points + 1, awards: [...ledger.awards, award].slice(-5000), updatedAt: award.at };
+  const award = { key, game: gameId, points: 10, at: new Date().toISOString() };
+  const next = { version: 1 as const, points: ledger.points + 10, awards: [...ledger.awards, award].slice(-5000), updatedAt: award.at };
   try { localStorage.setItem(POINTS_STORAGE_KEY, JSON.stringify(next)); return true; } catch { return false; }
 }
 
@@ -41,7 +41,7 @@ export function mountPointsPanel(gameId: string): HTMLElement {
   const panel = document.createElement('aside');
   panel.className = 'cc-points-panel';
   panel.setAttribute('aria-label', '乐园积分');
-  panel.innerHTML = `<div><span class="cc-points-label">乐园积分</span><strong class="cc-points-value">${currentPoints()}</strong><span class="cc-points-unit">分</span></div><details><summary>积分规则</summary><p>每完成一局得 1 分；每款游戏每天最多 10 分。累计 100 积分记为 1 元价值。积分仅保存在此浏览器中，不代表已开通现金兑付。</p></details>`;
+  panel.innerHTML = `<div><span class="cc-points-label">乐园积分</span><strong class="cc-points-value">${currentPoints()}</strong><span class="cc-points-unit">分</span></div><details><summary>积分规则</summary><p>每局完成至少得 10 分；每款游戏每天最多 100 分。累计 100 积分记为 1 元价值。积分仅保存在此浏览器中，不代表已开通现金兑付。</p></details>`;
   const styleId = 'cc-points-style';
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');

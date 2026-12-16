@@ -186,7 +186,7 @@ function openDialog(kind: string) {
   savedFocus = document.activeElement as HTMLElement;
   dialogKind = kind;
   const views: Record<string, string> = {
-    help: `<p class="dialog-eyebrow">HOW TO PLAY</p><h2 id="dialog-title">相遇，就合而为一。</h2><ol class="rules"><li>点击棋盘后按方向键，或滑动棋盘、轻点方向按钮。相同数字相遇会合并，每块在一个回合只合并一次。</li><li>有效移动才会出现一个 2 或 4，合并数字计入分数。经典模式合成 2048 后可以继续挑战，无法移动时结束。</li><li>每日挑战按 UTC+8 零点换题。所有人开局相同，走法相同就会出现相同的新块。</li><li>目标关卡限步合成数字或获得指定分数。达到三星步数得三颗星，在上限的 75%（向上取整）内得两颗星，其余通关得一颗星。</li><li>挑战结算前可撤销一步。成绩保存在本机，优先记录最少步数，同步数取高分。</li></ol><button class="button primary full" data-dialog="close">明白了，开始吧</button>`,
+    help: `<p class="dialog-eyebrow">HOW TO PLAY</p><h2 id="dialog-title">相遇，就合而为一。</h2><ol class="rules"><li>点击棋盘后按方向键，或滑动棋盘、轻点方向按钮。相同数字相遇会合并，每块在一个回合只合并一次。</li><li>有效移动才会出现一个 2 或 4，合并数字计入分数。经典模式合成 2048 后可以继续挑战，无法移动时结束。</li><li>每日挑战按 UTC+8 零点换题。所有人开局相同，走法相同就会出现相同的新块。</li><li>目标关卡限步合成数字或获得指定分数。达到三星步数得三颗星，在上限的 75%（向上取整）内得两颗星，其余通关得一颗星。</li><li>撤销只影响当前局面。成绩保存在本机；每局完成至少获得 10 乐园积分，每款游戏每天最多获得 100 分。</li><li>经典模式额外奖励：当天首次合成 64、128、256、512、1024、2048 等数字，各再得 10 分；每日挑战与目标关卡通关也各得 10 分。</li></ol><button class="button primary full" data-dialog="close">明白了，开始吧</button>`,
     restart: `<p class="dialog-eyebrow">A FRESH START</p><h2 id="dialog-title">重新摆一盘？</h2><p class="dialog-copy">当前局面会清空，最高分会保留。<br>每个新的开始，都有新的可能。</p><div class="dialog-actions"><button class="button secondary" data-dialog="close">继续本局</button><button class="button primary" data-dialog="new">确认重开</button></div>`,
     'challenge-restart': `<p class="dialog-eyebrow">A FRESH PUZZLE</p><h2 id="dialog-title">从头再试一次？</h2><p class="dialog-copy">${challenge?.mode === 'daily' ? '今日谜题布局保持不变，步数会重新计算。' : '当前关卡会回到最初的布局，步数会重新计算。'}</p><div class="dialog-actions"><button class="button secondary" data-dialog="close">继续本局</button><button class="button primary" data-dialog="challenge-restart">重新开始</button></div>`,
     won: `<p class="dialog-eyebrow">BEAUTIFULLY DONE</p><div class="result-seal" aria-hidden="true">2048</div><h2 id="dialog-title">每一步，都算数。</h2><p class="dialog-copy">你已合成 2048！本局 <strong>${game.score}</strong> 分。<br>继续往前，还会遇见更大的可能。</p><button class="button primary full" data-dialog="continue">继续挑战</button><div class="dialog-actions"><button class="button secondary" data-dialog="undo" ${game.previous ? '' : 'disabled'}>撤销一步</button><button class="button secondary" data-dialog="new">开启新局</button></div>`,
@@ -245,7 +245,13 @@ function play(direction: Direction) {
     challenge = next.run;
     game = challenge.game;
   } else game = next.state;
-  if (!run && status(game) === 'won') awardGamePoints('2048', `classic:${Date.now()}:${Math.random().toString(36).slice(2)}`);
+  if (!run) {
+    for (const index of next.trace.merged) {
+      const mergedValue = game.board[index];
+      if (mergedValue >= 64) awardGamePoints('2048', `classic-milestone:${dayKey()}:${mergedValue}`);
+    }
+    if (status(game) === 'won') awardGamePoints('2048', `classic:${Date.now()}:${Math.random().toString(36).slice(2)}`);
+  }
   const gain = game.score - before.score;
   persist(next.trace.merged);
   render(challenge && challenge.outcome !== 'playing' ? undefined : gain ? `合而为一，获得 ${gain} 分。` : '挪出一点空间，等待新的相遇。');
