@@ -9,6 +9,7 @@ import {
   type ChallengeMode, type ChallengeRun,
 } from './challenges';
 import { mountCharacters } from './characters';
+import { awardGamePoints, mountPointsPanel } from './points';
 import { restartIcon, undoIcon } from './icons';
 
 const saved = loadSave();
@@ -53,6 +54,7 @@ app.innerHTML = `
   </div>
   <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-inner" id="dialog-content"></div></dialog>
 `;
+document.body.append(mountPointsPanel('2048'));
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const board = $<HTMLDivElement>('#board');
 const dialog = $<HTMLDialogElement>('#dialog');
@@ -219,11 +221,16 @@ function victory(run: ChallengeRun) {
 function checkResult() {
   const run = challenge;
   if (run) {
-    if (run.outcome !== 'playing' && !dialog.open) openDialog(run.outcome === 'won' ? 'challenge-won' : 'challenge-failed');
+    if (run.outcome !== 'playing' && !dialog.open) {
+      if (run.outcome === 'won') awardGamePoints('2048', `${run.mode}:${run.id}`);
+      openDialog(run.outcome === 'won' ? 'challenge-won' : 'challenge-failed');
+    }
     return;
   }
   const result = status(game);
-  if (result !== 'playing' && !dialog.open) openDialog(result);
+  if (result !== 'playing' && !dialog.open) {
+    openDialog(result);
+  }
 }
 
 function play(direction: Direction) {
@@ -238,6 +245,7 @@ function play(direction: Direction) {
     challenge = next.run;
     game = challenge.game;
   } else game = next.state;
+  if (!run && status(game) === 'won') awardGamePoints('2048', `classic:${Date.now()}:${Math.random().toString(36).slice(2)}`);
   const gain = game.score - before.score;
   persist(next.trace.merged);
   render(challenge && challenge.outcome !== 'playing' ? undefined : gain ? `合而为一，获得 ${gain} 分。` : '挪出一点空间，等待新的相遇。');
